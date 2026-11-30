@@ -52,7 +52,7 @@ print("My JOIN:")
 rows = conn.execute("""
     SELECT books.title
     FROM books 
-    LEFT JOIN authors 
+    JOIN authors 
     ON books.author_id = authors.id
     WHERE authors.country  = ?
     ORDER BY  books.id
