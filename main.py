@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 import os
 import sqlite3
@@ -16,6 +16,18 @@ class BookUpdate(BaseModel):
 
 DB_PATH = os.environ.get("BOOKS_DB", "books.db")
 app = FastAPI()
+
+USERS = {
+    "token-anna": {"name": "Anna", "role": "admin"},
+    "token-boris": {"name": "Boris", "role": "reader"},
+}
+
+
+def get_user(token: str | None) -> dict:
+    user = USERS.get(token)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
 
 
 def get_conn():
@@ -121,7 +133,10 @@ def list_books(author: str | None = None, limit: int = 10) -> list:
 
 
 @app.delete("/books/{book_id}", status_code=204)
-def delete_book(book_id: int):
+def delete_book(book_id: int , x_token: str | None = Header(default=None)):
+    user  = get_user(x_token)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not allowed")
     with Database() as conn:
         curr = conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
         conn.commit()

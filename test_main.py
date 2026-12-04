@@ -10,6 +10,9 @@ from main import app  # ваше приложение из main.py
 client = TestClient(app)  # «клиент» без сервера
 
 
+ADMIN = {"x-token": "token-anna"}
+READER = {"x-token": "token-boris"}
+
 def test_get_book():
     r = client.get("/books/1")
     assert r.status_code == 200
@@ -52,11 +55,23 @@ def test_patch_label_only():
     print(result_patch["title"])
 
 
-def test_double_delete_returns_204_and_404():
+def test_delete_without_token_returns_401():
     book_id = client.post("/books", json={"title": "Tmp", "author": "Me"}).json()["id"]
     r = client.delete(f"/books/{book_id}")
+    assert r.status_code == 401
+
+def test_delete_as_reader_returns_403():
+    book_id = client.post("/books", json={"title": "Tmp", "author": "Me"}).json()["id"]
+    r = client.delete(f"/books/{book_id}",   headers=READER)
+    assert r.status_code == 403
+    r2 = client.get(f"/books/{book_id}")
+    assert r2.status_code == 200
+
+def test_double_delete_returns_204_and_404_as_admin():
+    book_id = client.post("/books", json={"title": "Tmp", "author": "Me"}).json()["id"]
+    r = client.delete(f"/books/{book_id}", headers=ADMIN)
     assert r.status_code == 204
-    r2 = client.delete(f"/books/{book_id}")
+    r2 = client.delete(f"/books/{book_id}", headers=ADMIN)
     assert r2.status_code == 404
 
 
